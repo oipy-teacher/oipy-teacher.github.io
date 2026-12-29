@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIカンパニー 開けないときの説明書（Mac・Windows）</title>
+<style>
+  :root { --mat:#24584a; --board:#f6f6f2; --ink:#1d2a2a; --soft:#5b6a66; --marker:#ffd23f; --rule:#cfd3cb; --you:#e4572e; --wait:#3a7d6b; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "BIZ UDPGothic","Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif; background: var(--mat); color: var(--ink); line-height: 1.75; padding: 28px 16px 60px; }
+  main { max-width: 760px; margin: 0 auto; background: var(--board); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 8px 8px 0 rgba(0,0,0,.25); padding: 28px 28px 34px; }
+  .back { display: inline-block; margin-bottom: 14px; text-decoration: none; color: var(--ink); font-weight: 800; font-size: 13.5px; background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 4px 12px; }
+  .back:hover { background: var(--marker); }
+  h1 { font-family: "Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif; font-size: 25px; line-height: 1.35; }
+  .lead { color: var(--soft); margin-top: 6px; font-size: 14.5px; }
+  h2 { font-size: 17px; margin: 26px 0 12px; padding-bottom: 4px; border-bottom: 2px solid var(--ink); }
+  h3 { font-size: 15.5px; margin-bottom: 6px; }
+  .note { font-size: 13.5px; color: var(--soft); }
+  .calm { margin-top: 16px; background: #fff4ef; border: 3px solid var(--you); border-radius: 12px; padding: 13px 16px; font-size: 14.5px; }
+  .calm b { color: #9b2c10; }
+  .os { display: flex; gap: 8px; margin-top: 20px; }
+  .os button { flex: 1; font: inherit; font-weight: 800; font-size: 16px; padding: 10px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; cursor: pointer; }
+  .os button[aria-pressed="true"] { background: var(--marker); }
+  .os-mac .only-win, .os-win .only-mac { display: none !important; }
+  .card { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 14px 16px; margin-top: 12px; font-size: 14.5px; }
+  .card.accent { border-color: var(--you); border-width: 3px; }
+  .card ul, .card ol { padding-left: 1.35em; margin-top: 6px; display: flex; flex-direction: column; gap: 8px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 6px; padding: 0 8px; margin-right: 6px; color: #fff; vertical-align: 1px; background: var(--wait); }
+  .tag.you { background: var(--you); }
+  .press { background: var(--marker); padding: 0 5px; border-radius: 4px; font-weight: 800; }
+  .key { display: inline-block; border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 6px; padding: 0 7px; font-weight: 800; background: #fff; font-size: 13px; }
+  code.inline { font-family: Consolas, Menlo, monospace; font-size: .92em; background: #ecefe9; padding: 1px 5px; border-radius: 4px; }
+  .cmd-box { margin-top: 10px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: #fff; }
+  .cmd-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: #edf2ef; border-bottom: 2px solid var(--ink); font-size: 13px; font-weight: 800; }
+  .cmd { display: block; padding: 10px 12px; background: #012456; color: #fff; font: 13px/1.5 Consolas, "Courier New", monospace; word-break: break-all; user-select: all; }
+  .copy { font: inherit; font-size: 12.5px; font-weight: 800; padding: 3px 12px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; cursor: pointer; }
+  .copy:hover { background: var(--marker); }
+  .copy.copied { background: var(--ink); color: #fff; }
+  .mock { margin: 10px 0 8px; border-radius: 10px; overflow: hidden; font-size: 13px; max-width: 420px; box-shadow: 0 4px 14px rgba(0,0,0,.16); }
+  .mac-alert { background: #ececec; border: 1px solid #bbb; padding: 14px; text-align: center; }
+  .mac-alert b { display: block; margin: 4px 0; }
+  .mac-alert .btns { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+  .mac-btn { border: 1px solid #aaa; border-radius: 6px; background: #fff; padding: 2px 12px; }
+  .mac-btn.blue { background: #2f7cf6; color: #fff; border-color: #2f7cf6; }
+  @media (max-width: 600px) { main { padding: 20px 16px 26px; } h1 { font-size: 21px; } }
+</style>
+</head>
+<body class="os-win">
+<main>
+  <a class="back" href="./">← 道具箱へ戻る</a>
+  <h1>AIカンパニー 開けないときの説明書</h1>
+  <p class="lead">はじめて入れるとき・アップデートするときに、Windows や Mac の保護画面で止まった場合の対処法です。</p>
+
+  <div class="calm">
+    <b>ウイルスではありません（ご安心ください）</b><br>
+    個人配布の起動ファイル（<code class="inline">.bat</code> / <code class="inline">.command</code>）のため、初回だけパソコンの保護機能が反応することがあります。<br>
+    <b>※ スマート アプリ コントロールやウイルス対策ソフトは切らないでください</b>（保護をオンのまま安全に開けます）。
+  </div>
+
+  <div class="os" role="group" aria-label="パソコンの種類">
+    <button type="button" id="osWin" aria-pressed="true">💻 Windows の人</button>
+    <button type="button" id="osMac" aria-pressed="false">🍎 Mac の人</button>
+  </div>
+  <p class="note" style="margin-top:6px">あなたのパソコンに合わせて先に選んであります。違えばボタンで切り替えられます。</p>
+
+  <!-- Windows -->
+  <section class="only-win">
+    <h2>💻 Windows で「スマート アプリ コントロール」等にブロックされたとき</h2>
+
+    <div class="card">
+      <h3><span class="tag">方法1</span>まず試す方法（マウス操作だけ）</h3>
+      <ul>
+        <li>
+          <b>はじめての人（<code class="inline">.zip</code>）</b>：<br>
+          <b>展開する前</b>にダウンロードした <code class="inline">.zip</code> を右クリック → <span class="press">プロパティ</span> → いちばん下の <span class="press">許可する</span> にチェック → <span class="press">OK</span> → それから展開して「AIカンパニーを開く」をダブルクリック。<br>
+          <span class="note">※ もう展開してしまった場合は、展開したフォルダを消してから <code class="inline">.zip</code> を許可して展開し直してください。</span>
+        </li>
+        <li>
+          <b>使っている人の更新（<code class="inline">.bat</code>）</b>：<br>
+          いちばん簡単なのは <code class="inline">.bat</code> を使わず、開いているオフィスの右上 <b>⚙（設定）→ アップデート → 本体の更新を確認 → <span class="press">ワンクリックで更新を適用</span></b> です。<br>
+          <code class="inline">.bat</code> で更新する場合は、ダウンロードした <code class="inline">.bat</code> を右クリック → <span class="press">プロパティ</span> → <span class="press">許可する</span> にチェック → <span class="press">OK</span> → ダブルクリックしてください。
+        </li>
+      </ul>
+    </div>
+
+    <div class="card accent">
+      <h3><span class="tag you">方法2</span>それでも「スマート アプリ コントロール」で開けないとき（公式1行コマンド）</h3>
+      <p>ブラウザを通さず直接受け取るため、Windows のダウンロードブロック印が付かずに安全に起動・更新できます。</p>
+      <p style="margin-top:8px"><b>手順</b>：画面下の <b>スタートボタンを右クリック</b>（または <span class="key">Win</span> + <span class="key">X</span>）→ <span class="press">ターミナル</span> または <span class="press">Windows PowerShell</span> を開く → 当てはまる下の1行をコピーして貼り付け → <span class="key">Enter</span>。</p>
+
+      <div class="cmd-box">
+        <div class="cmd-head">
+          <span>はじめての人（新規インストール）</span>
+          <button type="button" class="copy" data-copy="irm https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/install.ps1 | iex">コピー</button>
+        </div>
+        <code class="cmd">irm https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/install.ps1 | iex</code>
+      </div>
+      <p class="note" style="margin-top:4px">※ すでに AIカンパニー が入っている場合は上書きせず、そのまま開きます。</p>
+
+      <div class="cmd-box">
+        <div class="cmd-head">
+          <span>使っている人の更新（ノート・社員・会話はそのまま）</span>
+          <button type="button" class="copy" data-copy="irm https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/update.ps1 | iex">コピー</button>
+        </div>
+        <code class="cmd">irm https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/update.ps1 | iex</code>
+      </div>
+      <p class="note" style="margin-top:8px">※ コマンド画面（文字が並ぶ画面）は処理が終わるまで閉じずにお待ちください。2回目以降はデスクトップの「AIカンパニー」からそのまま開けます。</p>
+    </div>
+
+    <div class="card">
+      <h3>学校・職場から配られたパソコンについて</h3>
+      <p class="note">管理されているパソコンでは決まりで止められて動きません。設定を外したりせず中止し、ご自身の個人パソコンでお使いください。</p>
+    </div>
+  </section>
+
+  <!-- Mac -->
+  <section class="only-mac">
+    <h2>🍎 Mac で「開いていません」と止められたとき（初回・手動更新）</h2>
+
+    <div class="card accent">
+      <h3><span class="tag you">手順</span>システム設定から「このまま開く」</h3>
+      <div class="mock mac-alert">
+        <div style="font-size:28px">⚠️</div>
+        <b>"AIカンパニーを開く" は開いていません</b>
+        <div class="btns"><span class="mac-btn">ゴミ箱に入れる</span><span class="mac-btn blue">完了</span></div>
+      </div>
+      <ol>
+        <li><span class="press">完了</span> を押す（ゴミ箱には入れない）。</li>
+        <li>画面左上の <b>りんごマーク</b> → <span class="press">システム設定</span> → <span class="press">プライバシーとセキュリティ</span> を開く。</li>
+        <li>いちばん下までスクロールして <span class="press">このまま開く</span> → <span class="press">開く</span> を押す（Mac のパスワードを聞かれたら入力）。</li>
+        <li>それでも始まらなければ、もう一度ダブルクリック。</li>
+      </ol>
+      <p class="note" style="margin-top:8px">※ すでに使っている人の更新は、オフィスの右上 <b>⚙（設定）→ アップデート → 本体の更新を確認 → ワンクリックで更新を適用</b> がいちばん簡単です。</p>
+    </div>
+  </section>
+</main>
+<script>
+  const isMac = /Mac/i.test(navigator.platform || navigator.userAgent);
+  const setOS = mac => {
+    document.body.className = mac ? 'os-mac' : 'os-win';
+    document.getElementById('osMac').setAttribute('aria-pressed', String(mac));
+    document.getElementById('osWin').setAttribute('aria-pressed', String(!mac));
+  };
+  document.getElementById('osMac').onclick = () => setOS(true);
+  document.getElementById('osWin').onclick = () => setOS(false);
+  setOS(isMac);
+
+  document.querySelectorAll('.copy[data-copy]').forEach(btn => {
+    btn.onclick = () => {
+      const txt = btn.getAttribute('data-copy') || '';
+      const done = () => {
+        const old = btn.textContent;
+        btn.textContent = 'コピーしました ✓';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = old; btn.classList.remove('copied'); }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done, () => fallback(txt, done));
+      } else {
+        fallback(txt, done);
+      }
+    };
+  });
+  function fallback(t, cb) {
+    const a = document.createElement('textarea');
+    a.value = t; a.style.position = 'fixed'; a.style.opacity = '0';
+    document.body.appendChild(a); a.select();
+    try { document.execCommand('copy'); cb(); } catch (e) {}
+    document.body.removeChild(a);
+  }
+</script>
+</body>
+</html>
