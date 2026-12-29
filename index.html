@@ -22,12 +22,53 @@
       <dt>はじめての人</dt><dd><a href="https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/AI-Company_start_Mac.zip">Mac用（.zip）</a><a href="https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/AI-Company_start_Windows.zip">Windows用（.zip）</a></dd>
       <dt>使っている人の更新</dt><dd><a href="https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/AI-Company_update_Mac.zip">Mac（.zip）</a><a href="https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/AI-Company_update_Windows.bat">Windows（.bat）</a></dd>
     </dl>
-    <p class="aic-howto" style="font-size:.82em;opacity:.88;margin:.45em 0 .15em">💡 ダウンロードした zip を開いて中の<b>「AIカンパニーを開く」</b>をダブルクリック！（Mac でブロックされたら「システム設定 → プライバシーとセキュリティ → このまま開く」）</p>
-    <p style="font-size:.8em;opacity:.75;margin:.4em 0 0">※ 学校・職場から渡された（管理されている）パソコンには入れないでください。決まりで止められて動きません。個人のパソコンでどうぞ。</p>
+    <p class="aic-howto" style="font-size:.82em;opacity:.88;margin:.45em 0 .15em">💡 ダウンロードした zip を開いて中の<b>「AIカンパニーを開く」</b>をダブルクリック！（Mac で止められたら「システム設定 → プライバシーとセキュリティ → このまま開く」／Windows で止められたら下の案内を見てください）</p>
+    <details class="win-help" id="winHelp">
+      <summary>💻 Windows で「スマート アプリ コントロール」等にブロックされて開けないとき（はじめての人・更新の人）</summary>
+      <div class="win-help-body">
+        <p class="win-calm">個人配布の起動ファイル（<code>.bat</code>）のため、Windows の保護機能（<b>スマート アプリ コントロール</b>や<b>「Windows によって PC が保護されました」</b>）が反応することがありますが、ウイルスではありません。<br><b>※ スマート アプリ コントロールやウイルス対策ソフトは切らないでください</b>（そのまま安全に開けます）。</p>
+        <div class="win-step">
+          <h3>① まず試す方法（マウス操作だけ）</h3>
+          <ul>
+            <li><b>はじめての人（.zip）</b>：<b>展開する前</b>にダウンロードした <code>.zip</code> を右クリック → <b>プロパティ</b> → いちばん下の <b>「許可する」</b> にチェック → <b>OK</b> → それから展開して「AIカンパニーを開く」をダブルクリック。<br><span class="win-sub">※ もう展開してしまった場合は、展開したフォルダを消してから <code>.zip</code> を許可して展開し直してください。</span></li>
+            <li><b>使っている人の更新（.bat）</b>：いちばん簡単なのは <code>.bat</code> を使わずに、開いているオフィスの右上 <b>⚙（設定）→ アップデート → 本体の更新を確認 → ワンクリックで更新を適用</b> です。<br><code>.bat</code> で更新する場合は、ダウンロードした <code>.bat</code> を右クリック → <b>プロパティ</b> → <b>「許可する」</b> にチェック → <b>OK</b> → ダブルクリック。</li>
+          </ul>
+        </div>
+        <div class="win-step">
+          <h3>② それでも「スマート アプリ コントロール」等で開けないとき（公式の1行コマンド）</h3>
+          <p class="win-sub">ブラウザを通さずに直接受け取るため、ダウンロードのブロック印が付かずに起動・更新できます。</p>
+          <p class="win-open-ps"><b>やり方</b>：画面下の <b>スタートボタンを右クリック</b>（または <kbd>Win</kbd> + <kbd>X</kbd>）→ <b>「ターミナル」</b> または <b>「Windows PowerShell」</b> を開く → 下の1行をコピーして貼り付け → <kbd>Enter</kbd></p>
+          <div class="win-cmd-box">
+            <div class="win-cmd-head"><span>はじめての人（新規インストール）</span><button type="button" class="win-copy" data-copy="irm https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/install.ps1 | iex">コピー</button></div>
+            <code class="win-cmd">irm https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/install.ps1 | iex</code>
+          </div>
+          <div class="win-cmd-box">
+            <div class="win-cmd-head"><span>使っている人の更新（ノート・社員・会話はそのまま）</span><button type="button" class="win-copy" data-copy="irm https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/update.ps1 | iex">コピー</button></div>
+            <code class="win-cmd">irm https://github.com/oipy-teacher/oipy-teacher.github.io/releases/download/ai-company/update.ps1 | iex</code>
+          </div>
+        </div>
+      </div>
+    </details>
+    <p style="font-size:.8em;opacity:.75;margin:.6em 0 0">※ 学校・職場から渡された（管理されている）パソコンには入れないでください。決まりで止められて動きません。個人のパソコンでどうぞ。</p>
   </div>
 </section>
 <footer class="foot enter" style="--n:5">
   <div class="cap">名簿や記録など、入力したデータは<b>使っている端末のブラウザの中だけ</b>に保存されます。外部には送信しません。<br>ホーム画面に追加すると、アプリのように開けます。</div>
   <div class="mark">授業と学校の道具箱</div>
 </footer>
-</main></body></html>
+</main>
+<script>
+(function(){
+  if(/Windows/i.test(navigator.userAgent||"")){var d=document.getElementById("winHelp");if(d)d.open=true;}
+  document.querySelectorAll(".win-copy").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var txt=btn.getAttribute("data-copy")||"";
+      var done=function(){var old=btn.textContent;btn.textContent="コピーしました ✓";btn.classList.add("copied");setTimeout(function(){btn.textContent=old;btn.classList.remove("copied");},1800);};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallback(txt,done);});}
+      else{fallback(txt,done);}
+    });
+  });
+  function fallback(t,cb){var a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy");cb();}catch(e){}document.body.removeChild(a);}
+})();
+</script>
+</body></html>
