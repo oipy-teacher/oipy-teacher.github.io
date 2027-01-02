@@ -27,6 +27,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
 #modal-layer{position:absolute;inset:0;z-index:60;pointer-events:none}
 #modal-layer>*{pointer-events:auto}
 #boot-msg{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-weight:900;text-align:center}
+#offline-badge{position:fixed;top:8px;left:8px;z-index:99;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.03em;background:rgba(7,11,31,.78);border:1px solid rgba(255,255,255,.28);color:#ffe9a8;pointer-events:none;transition:opacity .4s}
+#offline-badge.is-ok{color:#8fffa8;border-color:rgba(143,255,168,.55)}
+#offline-badge.is-err{color:#ff9e9e;border-color:rgba(255,158,158,.65)}
 </style>
 </head>
 <body>
@@ -35,6 +38,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
   <canvas id="vfx-canvas" aria-hidden="true"></canvas>
   <div id="cutin-layer" aria-live="polite"></div>
   <div id="modal-layer"></div>
+  <div id="offline-badge" aria-live="polite">オフライン じゅんびちゅう…</div>
 </div>
 
 <!-- 通常の script を順番に読む（file:// でも動く・v3.0 全モジュール） -->
@@ -92,21 +96,45 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
         }
       }
 
+      function setBadge(text, cls) {
+        var b = document.getElementById('offline-badge');
+        if (!b) return;
+        b.textContent = text;
+        b.className = cls || '';
+        if (cls === 'is-ok') {
+          setTimeout(function () { if (b.classList.contains('is-ok')) b.style.opacity = '0.45'; }, 4000);
+        } else {
+          b.style.opacity = '1';
+        }
+      }
+
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+        if (reg.active) {
+          setBadge('オフライン OK', 'is-ok');
+        }
         if (reg.waiting && navigator.serviceWorker.controller) {
           activateWaiting(reg);
         }
         reg.addEventListener('updatefound', function () {
           var installing = reg.installing;
           if (!installing) return;
+          setBadge('オフライン ほぞんちゅう…', '');
           installing.addEventListener('statechange', function () {
-            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-              activateWaiting(reg);
+            if (installing.state === 'installed') {
+              if (navigator.serviceWorker.controller) {
+                activateWaiting(reg);
+              }
+              setBadge('オフライン OK', 'is-ok');
+            } else if (installing.state === 'activated') {
+              setBadge('オフライン OK', 'is-ok');
+            } else if (installing.state === 'redundant') {
+              setBadge('オフライン ほぞん しっぱい', 'is-err');
             }
           });
         });
       }).catch(function (e) {
         console.warn('オフライン準備に失敗', e);
+        setBadge('オフライン ほぞん しっぱい', 'is-err');
       });
     });
   }

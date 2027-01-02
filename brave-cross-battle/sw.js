@@ -1,6 +1,6 @@
-/* ブレイブ・クロス・バトル v3.1.2-sfx：完全オフライン用。中身を直したら VERSION を上げる */
+/* ブレイブ・クロス・バトル v3.1.3-fix：完全オフライン用。中身を直したら VERSION を上げる */
 'use strict';
-var VERSION = 'v3.1.2-sfx';
+var VERSION = 'v3.1.3-fix';
 var PREFIX = 'brave-cross-battle-';
 var CACHE = PREFIX + VERSION;
 
@@ -58,7 +58,7 @@ var SCRIPTS = [
 ];
 
 var ASSETS = [
-  './', 'index.html', 'app/style.css', 'manifest.webmanifest'
+  'index.html', 'app/style.css', 'manifest.webmanifest'
 ].concat(UI_ASSETS, SCRIPTS, CARDS, LR_CARDS, BOSSES, AUDIO, SFX_ASSETS);
 
 /* ゲーム範囲内のエントリのみ index.html へフォールバックする（未知パスへの誤フォールバックを防ぐ） */
@@ -112,11 +112,17 @@ self.addEventListener('fetch', function (e) {
   var isGameEntry = !!ENTRY_PATHS[relPath];
 
   e.respondWith(caches.open(CACHE).then(function (c) {
+    if (e.request.mode === 'navigate' && isGameEntry) {
+      return c.match('index.html', { ignoreSearch: true }).then(function (idxHit) {
+        if (idxHit) return idxHit;
+        return fetch(e.request).catch(function () { return Response.error(); });
+      });
+    }
     return c.match(e.request, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
       return fetch(e.request).catch(function () {
         if (e.request.mode === 'navigate' && isGameEntry) {
-          return c.match('index.html');
+          return c.match('index.html', { ignoreSearch: true });
         }
         return Response.error();
       });

@@ -1372,7 +1372,6 @@ window.BCB = window.BCB || {};
       started = true;
       if (global.GameAudio && typeof global.GameAudio.unlock === 'function') global.GameAudio.unlock();
       sfx('burst'); bgm('title');
-      goFullscreen();
       var c = center(s); vfx('playClash', c.x, c.y, 'light', 1);
       setTimeout(showHome, 380);
     }, { silent: true });
