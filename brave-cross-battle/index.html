@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b1f">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ブレイブクロス">
+<meta name="format-detection" content="telephone=no">
+<title>ブレイブ・クロス・バトル</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/ui/app_icon_192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="assets/ui/app_icon_512.png">
+<link rel="stylesheet" href="app/style.css">
+<style>
+/* アプリの骨組みだけ。見た目は style.css と ui.js が受け持つ */
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#070b1f;color:#fff;
+  font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Hiragino Sans",Roboto,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app-shell{position:fixed;inset:0;width:100vw;width:100dvw;height:100vh;height:100dvh;overflow:hidden;touch-action:none}
+#app-root{position:absolute;inset:0;z-index:10}
+#vfx-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:40;pointer-events:none}
+#cutin-layer{position:absolute;inset:0;z-index:50;pointer-events:none;overflow:hidden}
+#modal-layer{position:absolute;inset:0;z-index:60;pointer-events:none}
+#modal-layer>*{pointer-events:auto}
+#boot-msg{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-weight:900;text-align:center}
+</style>
+</head>
+<body>
+<div id="app-shell">
+  <main id="app-root"><div id="boot-msg">じゅんびちゅう…</div></main>
+  <canvas id="vfx-canvas" aria-hidden="true"></canvas>
+  <div id="cutin-layer" aria-live="polite"></div>
+  <div id="modal-layer"></div>
+</div>
+
+<!-- 通常の script を順番に読む（file:// でも動く・v3.0 全モジュール） -->
+<script src="app/cards_v2.js"></script>
+<script src="app/cards_boss_v3.js"></script>
+<script src="app/data.js"></script>
+<script src="app/engine.js"></script>
+<script src="app/gacha.js"></script>
+<script src="app/tower.js"></script>
+<script src="app/meta.js"></script>
+<script src="app/audio.js"></script>
+<script src="app/vfx.js"></script>
+<script src="app/ui_gacha.js"></script>
+<script src="app/ui_tower.js"></script>
+<script src="app/ui_meta.js"></script>
+<script src="app/ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  function boot() {
+    if (window.BCB && window.BCB.UI) window.BCB.UI.init();
+    else document.getElementById('boot-msg').textContent = 'よみこめなかったよ。もういちど ひらいてね';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  /* PWA Service Worker 登録（新旧混在を防ぐ1回限り安全リロード・無限リロード防止付き） */
+  if ((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      var hadController = !!navigator.serviceWorker.controller;
+      var swReloaded = false;
+      var RELOAD_KEY = 'bcb_sw_reload_ts';
+
+      function safeReloadOnce() {
+        if (swReloaded) return;
+        swReloaded = true;
+        try {
+          var last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
+          if (Date.now() - last < 10000) return;
+          sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+        } catch (_) {}
+        window.location.reload();
+      }
+
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) {
+          hadController = true;
+          return;
+        }
+        safeReloadOnce();
+      });
+
+      function activateWaiting(reg) {
+        if (reg && reg.waiting) {
+          try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+        }
+      }
+
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          activateWaiting(reg);
+        }
+        reg.addEventListener('updatefound', function () {
+          var installing = reg.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', function () {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+              activateWaiting(reg);
+            }
+          });
+        });
+      }).catch(function (e) {
+        console.warn('オフライン準備に失敗', e);
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
