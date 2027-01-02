@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "竜の星庭 〜天空の闘技場〜",
+  "short_name": "竜の星庭",
+  "description": "伝説の21体が激突する3D育成＆バトルゲーム。神話や伝承をもとに独自に制作した非公式・個人制作のゲームです。既存の書籍・ゲームの出版社や発売元とは関係ありません。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060912",
+  "theme_color": "#0a101d",
+  "icons": [
+    {
+      "src": "./assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a101d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="竜の星庭">
+  <title>竜の星庭 〜天空の闘技場〜</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./assets/app-icon.png">
+  <link rel="apple-touch-icon" href="./assets/app-icon.png">
+  <link rel="stylesheet" href="./styles/main.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body data-active-screen="title">
+  <!-- 3D闘技場 全面常駐キャンバス -->
+  <canvas id="game-canvas" aria-label="竜の星庭の対戦画面"></canvas>
+
+  <!-- 演出用ビネット・暗幕オーバーレイ（操作を邪魔しない） -->
+  <div id="scene-vignette" aria-hidden="true"></div>
+
+  <!-- UIオーバーレイ層 -->
+  <div id="ui-layer">
+
+    <!-- グローバル共通トップバー -->
+    <header id="topbar-controls" aria-label="共通メニュー">
+      <div class="topbar-left">
+        <button id="btn-home" class="icon-btn btn-nav-home" type="button" data-action="go-home" aria-label="ホームへもどる" title="ホームへもどる">
+          <span class="btn-ico" aria-hidden="true">🏠</span>
+          <span class="btn-label">ホーム</span>
+        </button>
+        <div id="topbar-brand" class="topbar-brand">
+          <img class="topbar-app-icon" src="./assets/app-icon.png" alt="竜の星庭のアイコン" width="36" height="36">
+          <span id="topbar-screen-label" class="topbar-screen-label">闘技場</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="topbar-playtime" class="topbar-playtime" title="あそんだ時間">⏱ 0分</span>
+        <div id="topbar-medals" class="medal-pill" aria-label="持っているメダル">
+          <span class="medal-coin" aria-hidden="true">🏅</span>
+          <span id="topbar-medal-count" class="medal-count">0</span>
+          <span class="medal-unit">メダル</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" data-action="toggle-mute" aria-label="おとのオン・オフ" aria-pressed="false" title="おとのオン・オフ">
+          <span class="btn-ico" data-mute-icon aria-hidden="true">🔊</span>
+          <span class="btn-label">おと</span>
+        </button>
+        <button id="btn-settings" class="icon-btn" type="button" data-action="open-settings" aria-label="せってい" title="せってい">
+          <span class="btn-ico" aria-hidden="true">⚙️</span>
+          <span class="btn-label">せってい</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         1. タイトル画面 (#screen-title)
+         ========================================================= -->
+    <section id="screen-title" class="screen is-active" data-screen="title" aria-label="タイトル画面">
+      <div class="title-layout">
+        <div class="title-hero">
+          <div class="title-emblem-frame">
+            <img id="title-emblem-img" class="title-emblem-img" src="./assets/title-emblem.png" alt="竜の星庭の紋章">
+          </div>
+          <div class="title-wordmark">
+            <p class="title-kicker">伝説の21体が激突する 3D闘技場</p>
+            <h1 class="title-main">
+              <span class="title-gold">竜の星庭</span>
+              <span class="title-sub">天空の闘技場</span>
+            </h1>
+            <p class="title-disclaimer">神話や伝承をもとに独自に制作した非公式・個人制作のゲームです。既存の書籍・ゲームの出版社や発売元とは関係ありません。</p>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-title-start" class="btn-colosseum btn-hero-start" type="button" data-action="start-game">
+            <span class="btn-hero-glow" aria-hidden="true"></span>
+            <span class="btn-ico" aria-hidden="true">⚔️</span>
+            <span class="btn-text-group">
+              <span class="btn-main-text">闘技場へ入場する</span>
+              <span class="btn-sub-text">タップしてバトル＆育成スタート！</span>
+            </span>
+          </button>
+
+          <div class="title-quick-row">
+            <button id="btn-title-quick-battle" class="btn-colosseum btn-secondary" type="button" data-action="quick-battle">
+              <span class="btn-ico" aria-hidden="true">🔥</span>
+              <span>すぐに対戦する</span>
+            </button>
+            <button id="btn-title-dex" class="btn-colosseum btn-secondary" type="button" data-action="open-dex">
+              <span class="btn-ico" aria-hidden="true">📖</span>
+              <span>竜を観察する</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         2. 闘技場ロビー / ホーム画面 (#screen-home)
+         ========================================================= -->
+    <section id="screen-home" class="screen" data-screen="home" aria-label="闘技場ロビー">
+      <div class="home-layout">
+        <!-- 左上：戦績＆相棒インフォ（中央3Dの邪魔をしない） -->
+        <aside class="home-left-hud">
+          <div class="arena-panel panel-compact home-profile-card">
+            <div class="profile-head">
+              <img class="profile-emblem" src="./assets/app-icon.png" alt="闘技場紋章" width="48" height="48">
+              <div class="profile-meta">
+                <p class="panel-eyebrow">闘技場記録</p>
+                <h2 class="panel-title">キミのドラゴン伝説</h2>
+              </div>
+            </div>
+            <div id="home-stats-summary" class="home-stats-grid">
+              <div class="stat-chip">
+                <span class="stat-chip-label">しょうり</span>
+                <strong id="home-stat-wins" class="stat-chip-val">0</strong>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-chip-label">そだてた数</span>
+                <strong id="home-stat-raised" class="stat-chip-val">0</strong>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-chip-label">見られる竜</span>
+                <strong id="home-stat-unlocked" class="stat-chip-val">15 / 21</strong>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-chip-label">優勝回数</span>
+                <strong id="home-stat-crowns" class="stat-chip-val">0冠</strong>
+              </div>
+            </div>
+            <div id="home-active-training-banner" class="resume-banner is-hidden">
+              <span class="resume-badge">育成中</span>
+              <span id="home-resume-text" class="resume-text">応龍（ターン 1/12）</span>
+              <button id="btn-home-resume-training" class="btn-mini btn-gold" type="button" data-action="resume-training">つづきへ</button>
+            </div>
+          </div>
+
+          <div class="home-stage-caption">
+            <span class="stage-dot" aria-hidden="true">◆</span>
+            <span id="home-showcase-name">応龍 — 蒼天を統べる神話の頂点</span>
+          </div>
+
+          <div id="home-offline-bar" class="home-offline-bar" aria-label="オフライン保存と更新">
+            <button id="btn-home-offline-prep" class="btn-offline-pill" type="button" data-action="prepare-offline">
+              <span class="btn-ico" aria-hidden="true">📶</span>
+              <span id="home-offline-prep-label">そとで あそぶ じゅんび</span>
+            </button>
+            <button id="btn-home-update-app" class="btn-offline-pill" type="button" data-action="update-app">
+              <span class="btn-ico" aria-hidden="true">🔄</span>
+              <span id="home-update-app-label">さいしんばんに する</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- 右側：4大モードコマンドプレート -->
+        <nav class="home-menu-col" aria-label="ゲームモードえらび">
+          <button id="btn-mode-training" class="mode-plate mode-plate-training" type="button" data-action="goto-training">
+            <span class="mode-plate-ico" aria-hidden="true">🔥</span>
+            <span class="mode-plate-body">
+              <span class="mode-plate-title">ドラゴン育成</span>
+              <span class="mode-plate-desc">12ターンの特訓で最強の相棒をそだてよう</span>
+            </span>
+            <span class="mode-plate-tag">そだてる</span>
+          </button>
+
+          <button id="btn-mode-tournament" class="mode-plate mode-plate-tournament" type="button" data-action="goto-tournament">
+            <span class="mode-plate-ico" aria-hidden="true">🏆</span>
+            <span class="mode-plate-body">
+              <span class="mode-plate-title">天空杯トーナメント</span>
+              <span class="mode-plate-desc">ブロンズ・ゴールド・天空杯の3大会にちょうせん！</span>
+            </span>
+            <span class="mode-plate-tag">大会</span>
+          </button>
+
+          <button id="btn-mode-versus" class="mode-plate mode-plate-versus" type="button" data-action="goto-versus">
+            <span class="mode-plate-ico" aria-hidden="true">⚔️</span>
+            <span class="mode-plate-body">
+              <span class="mode-plate-title">フリー / 2人対戦</span>
+              <span class="mode-plate-desc">兄弟で交代バトル・CPU戦・AI観戦バトル</span>
+            </span>
+            <span class="mode-plate-tag">たいせん</span>
+          </button>
+
+          <button id="btn-mode-dex" class="mode-plate mode-plate-dex" type="button" data-action="goto-dex">
+            <span class="mode-plate-ico" aria-hidden="true">📖</span>
+            <span class="mode-plate-body">
+              <span class="mode-plate-title">3D観察室</span>
+              <span class="mode-plate-desc">全21体をぐるぐる回して咆哮やブレスを見よう</span>
+            </span>
+            <span class="mode-plate-tag">21たい</span>
+          </button>
+        </nav>
+
+        <!-- 下部：育てたマイドラゴン一覧ドック -->
+        <section class="arena-panel home-roster-dock" aria-label="そだてたマイドラゴン">
+          <div class="roster-dock-head">
+            <div class="roster-dock-title-wrap">
+              <h3 class="roster-dock-title">👑 マイドラゴン（殿堂入り）</h3>
+              <span id="home-roster-count" class="roster-count-badge">0 / 12</span>
+            </div>
+            <p class="roster-dock-hint">えらぶと3Dステージに登場するよ</p>
+          </div>
+          <div id="home-roster-list" class="roster-strip" role="list">
+            <div class="roster-empty">まだマイドラゴンがいないよ。「ドラゴン育成」で最初の1体をそだてよう！</div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. 育成パートナー選択画面 (#screen-training-select)
+         ========================================================= -->
+    <section id="screen-training-select" class="screen" data-screen="training-select" aria-label="育成するドラゴンえらび">
+      <div class="three-col-stage-layout">
+        <!-- 左パネル：21体グリッド -->
+        <aside class="arena-panel side-panel panel-left select-list-panel">
+          <div class="panel-header-row">
+            <div>
+              <p class="panel-eyebrow">パートナーせんたく</p>
+              <h2 class="panel-title">育てるドラゴン</h2>
+            </div>
+            <button id="btn-select-unlock-all" class="btn-mini btn-gold" type="button" data-action="unlock-all-free" title="全21体をすぐに解放します">
+              ✨ お試し全開放
+            </button>
+          </div>
+
+          <div id="training-select-filters" class="filter-pills" role="tablist" aria-label="ドラゴンしぼりこみ">
+            <button class="filter-pill is-active" type="button" data-filter="all">すべて</button>
+            <button class="filter-pill" type="button" data-filter="myth">神話15体</button>
+            <button class="filter-pill" type="button" data-filter="royal">王道6体</button>
+          </div>
+
+          <div id="training-dragon-grid" class="dragon-select-grid" role="list"></div>
+        </aside>
+
+        <!-- 中央：3Dプレビュー（完全クリアビュー） -->
+        <div class="center-clear-view" aria-hidden="true">
+          <div class="stage-preview-badge">
+            <span id="select-preview-number" class="preview-num">No.01</span>
+            <span id="select-preview-rarity" class="rarity-badge" data-rarity="DIVINE">DIVINE</span>
+          </div>
+        </div>
+
+        <!-- 右パネル：選択ドラゴン詳細＆育成開始 -->
+        <aside class="arena-panel side-panel panel-right select-detail-panel">
+          <div class="detail-head">
+            <div class="detail-title-line">
+              <h2 id="select-dragon-name" class="detail-dragon-name">応龍</h2>
+              <span id="select-dragon-element" class="element-badge" data-element="water">水</span>
+            </div>
+            <p id="select-dragon-title" class="detail-dragon-sub">蒼天を統べる神話の頂点</p>
+          </div>
+
+          <div id="select-dragon-stats" class="stat-bars-list">
+            <div class="stat-bar-row" data-stat="hp">
+              <span class="stat-name">たいりょく</span>
+              <div class="stat-track"><div id="select-bar-hp" class="stat-fill stat-fill-hp"></div></div>
+              <strong id="select-val-hp" class="stat-num">520</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="atk">
+              <span class="stat-name">こうげき</span>
+              <div class="stat-track"><div id="select-bar-atk" class="stat-fill stat-fill-atk"></div></div>
+              <strong id="select-val-atk" class="stat-num">118</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="def">
+              <span class="stat-name">ぼうぎょ</span>
+              <div class="stat-track"><div id="select-bar-def" class="stat-fill stat-fill-def"></div></div>
+              <strong id="select-val-def" class="stat-num">105</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="spd">
+              <span class="stat-name">すばやさ</span>
+              <div class="stat-track"><div id="select-bar-spd" class="stat-fill stat-fill-spd"></div></div>
+              <strong id="select-val-spd" class="stat-num">115</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="mag">
+              <span class="stat-name">ブレス力</span>
+              <div class="stat-track"><div id="select-bar-mag" class="stat-fill stat-fill-mag"></div></div>
+              <strong id="select-val-mag" class="stat-num">128</strong>
+            </div>
+          </div>
+
+          <p id="select-dragon-lore" class="detail-lore">
+            蒼い鱗と神の翼を持つ伝説の龍。嵐と雷を呼び、すべての竜の頂点に立つ。
+          </p>
+
+          <div class="nickname-field">
+            <label for="input-dragon-nickname" class="field-label">ニックネーム（そのままでもOK）</label>
+            <input id="input-dragon-nickname" class="colosseum-input" type="text" maxlength="12" placeholder="例：ブルーキング">
+            <p class="field-hint" style="margin-top:4px;font-size:11px;color:var(--text-dim);">※ 本名や学校名は入れないでね</p>
+          </div>
+
+          <div class="select-cta-stack">
+            <button id="btn-unlock-selected" class="btn-colosseum btn-gold is-hidden" type="button" data-action="unlock-dragon">
+              <span class="btn-ico" aria-hidden="true">🔓</span>
+              <span id="btn-unlock-selected-label">メダルで解放する</span>
+            </button>
+            <button id="btn-start-training" class="btn-colosseum btn-primary" type="button" data-action="begin-training">
+              <span class="btn-ico" aria-hidden="true">🔥</span>
+              <span>このドラゴンを育てる！</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. 育成画面 (#screen-training)
+         ========================================================= -->
+    <section id="screen-training" class="screen" data-screen="training" aria-label="ドラゴン育成画面">
+      <div class="training-layout">
+        <!-- 左パネル：ターン・体力・調子・ステータス・技 -->
+        <aside class="arena-panel side-panel panel-left training-status-panel">
+          <div class="training-header-card">
+            <div class="training-name-row">
+              <div>
+                <h2 id="train-dragon-name" class="detail-dragon-name">応龍</h2>
+                <div class="training-badges-row">
+                  <span id="train-dragon-element" class="element-badge" data-element="water">水</span>
+                  <span id="train-dragon-rank" class="rank-badge" data-rank="B">ランク B</span>
+                </div>
+              </div>
+              <div class="turn-counter-box">
+                <span class="turn-label label">ターン</span>
+                <strong id="train-turn-display" class="turn-value">1 / 12</strong>
+              </div>
+            </div>
+
+            <!-- たいりょく & ちょうし -->
+            <div class="condition-meters">
+              <div class="meter-block">
+                <div class="meter-head">
+                  <span>⚡ スタミナ</span>
+                  <strong id="train-stamina-text">100 / 100</strong>
+                </div>
+                <div class="meter-track">
+                  <div id="train-stamina-bar" class="meter-fill meter-stamina" style="width: 100%;"></div>
+                </div>
+              </div>
+              <div class="meter-block">
+                <div class="meter-head">
+                  <span>🔥 ちょうし</span>
+                  <strong id="train-mood-text">絶好調</strong>
+                </div>
+                <div class="meter-track">
+                  <div id="train-mood-bar" class="meter-fill meter-mood" style="width: 80%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5ステータス -->
+          <div id="train-stats-list" class="stat-bars-list stat-bars-compact">
+            <div class="stat-bar-row" data-stat="hp">
+              <span class="stat-name">たいりょく</span>
+              <div class="stat-track"><div id="train-bar-hp" class="stat-fill stat-fill-hp"></div></div>
+              <strong id="train-val-hp" class="stat-num">520</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="atk">
+              <span class="stat-name">こうげき</span>
+              <div class="stat-track"><div id="train-bar-atk" class="stat-fill stat-fill-atk"></div></div>
+              <strong id="train-val-atk" class="stat-num">118</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="def">
+              <span class="stat-name">ぼうぎょ</span>
+              <div class="stat-track"><div id="train-bar-def" class="stat-fill stat-fill-def"></div></div>
+              <strong id="train-val-def" class="stat-num">105</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="spd">
+              <span class="stat-name">すばやさ</span>
+              <div class="stat-track"><div id="train-bar-spd" class="stat-fill stat-fill-spd"></div></div>
+              <strong id="train-val-spd" class="stat-num">115</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="mag">
+              <span class="stat-name">ブレス力</span>
+              <div class="stat-track"><div id="train-bar-mag" class="stat-fill stat-fill-mag"></div></div>
+              <strong id="train-val-mag" class="stat-num">128</strong>
+            </div>
+          </div>
+
+          <!-- おぼえている技 -->
+          <div class="training-skills-section">
+            <div class="training-skills-head">
+              <p class="panel-eyebrow">おぼえている技（4つ）</p>
+              <span class="skills-swap-hint">タップで入替</span>
+            </div>
+            <div id="train-skills-list" class="mini-skills-grid"></div>
+          </div>
+        </aside>
+
+        <!-- 中央：3D闘技場訓練場クリアビュー ＋ 下部実況ログ -->
+        <div class="training-center-col">
+          <div id="training-popups" class="floating-popups-layer" aria-live="polite"></div>
+          <div id="training-log-bar" class="arena-panel training-log-bar" aria-live="polite">
+            <span class="log-ico" aria-hidden="true">🐉</span>
+            <p id="train-message" class="train-message">特訓をえらんで、最強のドラゴンへ育て上げよう！</p>
+          </div>
+        </div>
+
+        <!-- 右パネル：特訓5種・エサ・休息コマンド -->
+        <aside class="arena-panel side-panel panel-right training-command-panel">
+          <div class="panel-header-row">
+            <div>
+              <p class="panel-eyebrow">メニューをえらぶ</p>
+              <h2 class="panel-title">きょうの特訓</h2>
+            </div>
+          </div>
+
+          <div id="train-commands-list" class="train-command-list"></div>
+
+          <div class="train-care-row">
+            <button id="btn-train-rest" class="btn-colosseum btn-care-rest" type="button" data-action="train-rest">
+              <span class="btn-ico" aria-hidden="true">💤</span>
+              <span class="care-btn-text">
+                <strong>やすむ</strong>
+                <small>スタミナ回復</small>
+              </span>
+            </button>
+            <button id="btn-train-feed" class="btn-colosseum btn-care-feed" type="button" data-action="open-feed">
+              <span class="btn-ico" aria-hidden="true">🍖</span>
+              <span class="care-btn-text">
+                <strong>エサをあげる</strong>
+                <small>調子＆力UP</small>
+              </span>
+            </button>
+          </div>
+
+          <button id="btn-train-finish" class="btn-colosseum btn-gold is-hidden" type="button" data-action="finish-training">
+            <span class="btn-ico" aria-hidden="true">👑</span>
+            <span>殿堂入りして登録する！</span>
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         5. 天空杯トーナメント画面 (#screen-tournament)
+         ========================================================= -->
+    <section id="screen-tournament" class="screen" data-screen="tournament" aria-label="天空杯トーナメント">
+      <div class="tournament-layout">
+        <!-- 左：大会クラス & 出撃マイドラゴン選択 -->
+        <aside class="arena-panel side-panel panel-left tournament-setup-panel">
+          <div class="panel-header-row">
+            <div>
+              <p class="panel-eyebrow">3つの大会にちょうせん</p>
+              <h2 class="panel-title">天空杯トーナメント</h2>
+            </div>
+          </div>
+
+          <div id="tournament-tabs" class="tournament-class-tabs" role="tablist" aria-label="大会クラス">
+            <button class="tourney-tab is-active" type="button" data-tournament="bronze">
+              <span class="tourney-medal">🥉</span>
+              <span class="tourney-tab-info">
+                <strong>ブロンズ杯</strong>
+                <small>全3戦・入門大会</small>
+              </span>
+            </button>
+            <button class="tourney-tab" type="button" data-tournament="gold">
+              <span class="tourney-medal">🥈</span>
+              <span class="tourney-tab-info">
+                <strong>ゴールド杯</strong>
+                <small>全3戦・強豪バトル</small>
+              </span>
+            </button>
+            <button class="tourney-tab" type="button" data-tournament="saikyo">
+              <span class="tourney-medal">👑</span>
+              <span class="tourney-tab-info">
+                <strong>天空杯決勝大会</strong>
+                <small>全4戦・伝説の頂点</small>
+              </span>
+            </button>
+          </div>
+
+          <div class="tournament-fighter-section">
+            <p class="panel-eyebrow">出撃するドラゴンをえらぶ</p>
+            <div id="tournament-fighter-list" class="fighter-pick-list" role="list"></div>
+          </div>
+        </aside>
+
+        <!-- 中央：3D空間クリアビュー -->
+        <div class="center-clear-view" aria-hidden="true"></div>
+
+        <!-- 右：トーナメント対戦表＆出撃ボタン -->
+        <aside class="arena-panel side-panel panel-right tournament-bracket-panel">
+          <div class="panel-header-row">
+            <div>
+              <p id="tournament-subtitle" class="panel-eyebrow">ブロンズ杯</p>
+              <h2 id="tournament-title" class="panel-title">勝ち上がり表</h2>
+            </div>
+            <span id="tournament-clear-badge" class="clear-badge is-hidden">優勝ずみ👑</span>
+          </div>
+
+          <div id="tournament-rounds-list" class="tournament-rounds-list"></div>
+
+          <div id="tournament-next-enemy" class="next-enemy-card">
+            <p class="panel-eyebrow">つぎの対戦あいて</p>
+            <div class="next-enemy-row">
+              <strong id="tournament-enemy-name" class="next-enemy-name">ファイヤードレイク</strong>
+              <span id="tournament-enemy-element" class="element-badge" data-element="fire">炎</span>
+            </div>
+            <p id="tournament-enemy-info" class="next-enemy-info">第1回戦・賞金 80メダル</p>
+          </div>
+
+          <button id="btn-tournament-start" class="btn-colosseum btn-primary" type="button" data-action="start-tournament-match">
+            <span class="btn-ico" aria-hidden="true">⚔️</span>
+            <span id="btn-tournament-start-label">この試合へ出撃する！</span>
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         6. フリー対戦 / 2人対戦 / AI観戦画面 (#screen-versus)
+         ========================================================= -->
+    <section id="screen-versus" class="screen" data-screen="versus" aria-label="対戦セットアップ">
+      <div class="versus-layout">
+        <!-- 上部：ルール切替バー -->
+        <div class="versus-mode-bar arena-panel">
+          <div id="versus-mode-tabs" class="segmented-tabs" role="tablist" aria-label="たいせんルール">
+            <button class="seg-tab is-active" type="button" data-battle-mode="cpu">
+              <span>🤖 CPUと対戦</span>
+            </button>
+            <button class="seg-tab" type="button" data-battle-mode="pvp">
+              <span>👥 2人対戦（交代）</span>
+            </button>
+            <button class="seg-tab" type="button" data-battle-mode="spectate">
+              <span>👀 AIどうし観戦</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 左：P1 選択パネル -->
+        <aside class="arena-panel side-panel versus-side-panel versus-p1">
+          <div class="versus-side-head">
+            <span class="player-tag tag-p1">1P（ひだり）</span>
+            <div class="source-tabs" data-side="0">
+              <button class="source-tab is-active" type="button" data-source="species" data-side="0">全21体</button>
+              <button class="source-tab" type="button" data-source="roster" data-side="0">マイドラゴン</button>
+            </div>
+          </div>
+          <div id="versus-p1-selected" class="versus-selected-card">
+            <strong id="versus-p1-name">応龍</strong>
+            <span id="versus-p1-meta" class="versus-meta">水属性・ランク S</span>
+          </div>
+          <div id="versus-p1-list" class="versus-pick-grid" role="list"></div>
+        </aside>
+
+        <!-- 中央：3D対峙クリアビュー＆VSバッジ＆バトル開始 -->
+        <div class="versus-center-col">
+          <div class="vs-emblem-badge" aria-hidden="true">VS</div>
+          <div class="versus-start-wrap">
+            <button id="btn-versus-random" class="btn-colosseum btn-secondary btn-compact" type="button" data-action="versus-random">
+              <span>🎲 ランダム対決</span>
+            </button>
+            <button id="btn-versus-start" class="btn-colosseum btn-hero-start btn-versus-go" type="button" data-action="start-versus">
+              <span class="btn-ico" aria-hidden="true">⚔️</span>
+              <span>バトル開始！</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 右：P2 選択パネル -->
+        <aside class="arena-panel side-panel versus-side-panel versus-p2">
+          <div class="versus-side-head">
+            <span class="player-tag tag-p2">2P / CPU（みぎ）</span>
+            <div class="source-tabs" data-side="1">
+              <button class="source-tab is-active" type="button" data-source="species" data-side="1">全21体</button>
+              <button class="source-tab" type="button" data-source="roster" data-side="1">マイドラゴン</button>
+            </div>
+          </div>
+          <div id="versus-p2-selected" class="versus-selected-card">
+            <strong id="versus-p2-name">クリムゾン・フレイム</strong>
+            <span id="versus-p2-meta" class="versus-meta">炎属性・ランク S</span>
+          </div>
+          <div id="versus-p2-list" class="versus-pick-grid" role="list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7. 3Dバトル画面 HUD (#screen-battle)
+         ========================================================= -->
+    <section id="screen-battle" class="screen" data-screen="battle" aria-label="3Dバトル画面">
+      <div class="battle-layout">
+        <!-- 上部HUD：P1ゲージ・中央ターン＆操作・P2ゲージ -->
+        <div class="battle-top-hud">
+          <!-- P1 ステータス -->
+          <div id="battle-hud-p1" class="fighter-hud fighter-hud-p1" data-element="water">
+            <div class="fighter-hud-head">
+              <div class="fighter-name-group">
+                <span class="side-pill side-p1">1P</span>
+                <strong id="battle-p1-name" class="fighter-name">応龍</strong>
+                <span id="battle-p1-element" class="element-badge" data-element="water">水</span>
+                <span id="battle-p1-rank" class="rank-pill">S</span>
+              </div>
+              <div class="fighter-hp-numbers">
+                <span id="battle-p1-hp-text">520 / 520</span>
+              </div>
+            </div>
+            <div class="hp-bar-outer">
+              <div id="battle-p1-hp-trail" class="hp-bar-trail" style="width: 100%;"></div>
+              <div id="battle-p1-hp-fill" class="hp-bar-fill" style="width: 100%;"></div>
+            </div>
+            <div class="fighter-sub-row">
+              <div class="ult-meter-wrap" aria-label="1P 奥義ゲージ">
+                <span class="ult-label">奥義</span>
+                <div class="ult-track">
+                  <div id="battle-p1-ult-fill" class="ult-fill" style="width: 0%;"></div>
+                </div>
+                <strong id="battle-p1-ult-text" class="ult-pct">0%</strong>
+              </div>
+              <div id="battle-p1-statuses" class="status-badges-row"></div>
+            </div>
+          </div>
+
+          <!-- 中央：ターン＆バトル補助ボタン -->
+          <div class="battle-center-hud">
+            <div class="battle-turn-badge">
+              <span class="turn-tag">TURN</span>
+              <strong id="battle-turn-num">1</strong>
+            </div>
+            <div id="battle-active-turn-label" class="active-turn-banner">1Pのターン</div>
+            <div class="battle-util-row">
+              <button id="btn-battle-auto" class="btn-util" type="button" data-action="toggle-auto" aria-pressed="false">オート</button>
+              <button id="btn-battle-speed" class="btn-util" type="button" data-action="toggle-speed">1x</button>
+              <button id="btn-battle-surrender" class="btn-util btn-util-danger" type="button" data-action="surrender">にげる</button>
+            </div>
+          </div>
+
+          <!-- P2 ステータス -->
+          <div id="battle-hud-p2" class="fighter-hud fighter-hud-p2" data-element="fire">
+            <div class="fighter-hud-head">
+              <div class="fighter-hp-numbers">
+                <span id="battle-p2-hp-text">500 / 500</span>
+              </div>
+              <div class="fighter-name-group">
+                <span id="battle-p2-rank" class="rank-pill">S</span>
+                <span id="battle-p2-element" class="element-badge" data-element="fire">炎</span>
+                <strong id="battle-p2-name" class="fighter-name">クリムゾン・フレイム</strong>
+                <span class="side-pill side-p2">2P</span>
+              </div>
+            </div>
+            <div class="hp-bar-outer hp-bar-rtl">
+              <div id="battle-p2-hp-trail" class="hp-bar-trail" style="width: 100%;"></div>
+              <div id="battle-p2-hp-fill" class="hp-bar-fill" style="width: 100%;"></div>
+            </div>
+            <div class="fighter-sub-row fighter-sub-row-rtl">
+              <div id="battle-p2-statuses" class="status-badges-row"></div>
+              <div class="ult-meter-wrap" aria-label="2P 奥義ゲージ">
+                <strong id="battle-p2-ult-text" class="ult-pct">0%</strong>
+                <div class="ult-track">
+                  <div id="battle-p2-ult-fill" class="ult-fill" style="width: 0%;"></div>
+                </div>
+                <span class="ult-label">奥義</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 中央：3Dバトル視界 ＋ 必殺カットイン ＋ タイミングリング ＋ ダメージ数字 -->
+        <div class="battle-stage-overlay">
+          <!-- 必殺奥義カットイン -->
+          <div id="battle-cutin" class="battle-cutin is-hidden" data-element="fire" aria-live="assertive">
+            <div class="cutin-stripe">
+              <span id="battle-cutin-kicker" class="cutin-kicker">超必殺奥義 発動！</span>
+              <strong id="battle-cutin-title" class="cutin-title">蒼天テンペスト</strong>
+              <span id="battle-cutin-actor" class="cutin-actor">応龍</span>
+            </div>
+          </div>
+
+          <!-- タイミングボーナスリング -->
+          <div id="timing-ring-wrap" class="timing-ring-wrap is-hidden" role="button" tabindex="0" aria-label="タイミングタップでダメージアップ">
+            <div class="timing-ring-arena">
+              <div class="timing-target-ring" aria-hidden="true"></div>
+              <div id="timing-shrinking-ring" class="timing-shrinking-ring" aria-hidden="true"></div>
+              <div class="timing-core-btn">
+                <strong id="timing-ring-label">いまタップ！</strong>
+                <span id="timing-ring-sub">金リングで超ダメージ</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 飛び出すダメージ＆ばつぐん数字レイヤー -->
+          <div id="damage-popups" class="damage-popups-layer" aria-live="polite"></div>
+        </div>
+
+        <!-- 下部：実況テロップ＆4技コマンドパネル -->
+        <div class="battle-bottom-dock">
+          <div id="battle-ticker" class="battle-ticker" aria-live="polite">
+            <span class="ticker-badge">実況</span>
+            <p id="battle-ticker-text" class="ticker-text">激闘スタート！わざをえらんで攻撃しよう！</p>
+          </div>
+          <div id="battle-commands" class="battle-commands-grid" role="group" aria-label="わざコマンド">
+            <!-- JS (battleHud.js) が4技ボタンを生成・更新 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         8. 3D観察室画面 (#screen-dex)
+         ========================================================= -->
+    <section id="screen-dex" class="screen" data-screen="dex" aria-label="3D観察室">
+      <div class="three-col-stage-layout dex-layout">
+        <!-- 左：21体リスト＆フィルタ -->
+        <aside class="arena-panel side-panel panel-left dex-list-panel">
+          <div class="panel-header-row">
+            <div>
+              <p class="panel-eyebrow">ぜん21たいコレクション</p>
+              <h2 class="panel-title">3D観察室</h2>
+            </div>
+            <span id="dex-progress-badge" class="roster-count-badge">15 / 21</span>
+          </div>
+
+          <div id="dex-filters" class="filter-pills" role="tablist" aria-label="竜のしぼりこみ">
+            <button class="filter-pill is-active" type="button" data-dex-filter="all">すべて</button>
+            <button class="filter-pill" type="button" data-dex-filter="myth">神話</button>
+            <button class="filter-pill" type="button" data-dex-filter="royal">王道</button>
+            <button class="filter-pill" type="button" data-dex-filter="fire">炎</button>
+            <button class="filter-pill" type="button" data-dex-filter="water">水</button>
+            <button class="filter-pill" type="button" data-dex-filter="ice">氷</button>
+            <button class="filter-pill" type="button" data-dex-filter="thunder">雷</button>
+            <button class="filter-pill" type="button" data-dex-filter="wind">風</button>
+            <button class="filter-pill" type="button" data-dex-filter="light">光</button>
+            <button class="filter-pill" type="button" data-dex-filter="dark">闇</button>
+          </div>
+
+          <div id="dex-dragon-list" class="dex-dragon-list" role="list"></div>
+        </aside>
+
+        <!-- 中央：360度ドラッグ回転ゾーン＆アクションテストボタン -->
+        <div class="dex-center-col">
+          <div id="dex-stage-hitarea" class="dex-stage-hitarea" title="ドラッグで360度回転・ホイールでズーム">
+            <div class="dex-orbit-hint">↔ ドラッグで360°かいてん</div>
+          </div>
+
+          <div id="dex-motion-controls" class="arena-panel dex-motion-bar" role="group" aria-label="3Dモーション再生">
+            <button class="btn-motion" type="button" data-dex-motion="roar">🔊 咆哮</button>
+            <button class="btn-motion" type="button" data-dex-motion="bite">⚔️ 攻撃</button>
+            <button class="btn-motion" type="button" data-dex-motion="breath">🔥 ブレス</button>
+            <button class="btn-motion" type="button" data-dex-motion="ultimate">⚡ 超必殺</button>
+            <button class="btn-motion" type="button" data-dex-motion="victory">🪽 羽ばたき</button>
+          </div>
+        </div>
+
+        <!-- 右：詳細スペック・解説・戦績 -->
+        <aside class="arena-panel side-panel panel-right dex-detail-panel">
+          <div class="detail-head">
+            <div class="dex-num-row">
+              <span id="dex-dragon-number" class="preview-num">No.01</span>
+              <span id="dex-dragon-rarity" class="rarity-badge" data-rarity="DIVINE">DIVINE</span>
+              <span id="dex-dragon-element" class="element-badge" data-element="water">水</span>
+            </div>
+            <h2 id="dex-dragon-name" class="detail-dragon-name">応龍</h2>
+            <p id="dex-dragon-kana" class="detail-dragon-kana">おうりゅう</p>
+            <p id="dex-dragon-title" class="detail-dragon-sub">蒼天を統べる神話の頂点</p>
+          </div>
+
+          <div class="dex-size-row">
+            <div class="size-chip">
+              <span class="size-label">おおきさ</span>
+              <strong id="dex-dragon-length">全長 42m</strong>
+            </div>
+            <div class="size-chip">
+              <span class="size-label">おもさ</span>
+              <strong id="dex-dragon-weight">体重 18t</strong>
+            </div>
+          </div>
+
+          <div id="dex-dragon-stats" class="stat-bars-list stat-bars-compact">
+            <div class="stat-bar-row" data-stat="hp">
+              <span class="stat-name">たいりょく</span>
+              <div class="stat-track"><div id="dex-bar-hp" class="stat-fill stat-fill-hp"></div></div>
+              <strong id="dex-val-hp" class="stat-num">520</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="atk">
+              <span class="stat-name">こうげき</span>
+              <div class="stat-track"><div id="dex-bar-atk" class="stat-fill stat-fill-atk"></div></div>
+              <strong id="dex-val-atk" class="stat-num">118</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="def">
+              <span class="stat-name">ぼうぎょ</span>
+              <div class="stat-track"><div id="dex-bar-def" class="stat-fill stat-fill-def"></div></div>
+              <strong id="dex-val-def" class="stat-num">105</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="spd">
+              <span class="stat-name">すばやさ</span>
+              <div class="stat-track"><div id="dex-bar-spd" class="stat-fill stat-fill-spd"></div></div>
+              <strong id="dex-val-spd" class="stat-num">115</strong>
+            </div>
+            <div class="stat-bar-row" data-stat="mag">
+              <span class="stat-name">ブレス力</span>
+              <div class="stat-track"><div id="dex-bar-mag" class="stat-fill stat-fill-mag"></div></div>
+              <strong id="dex-val-mag" class="stat-num">128</strong>
+            </div>
+          </div>
+
+          <div class="dex-ult-box">
+            <span class="panel-eyebrow">超必殺奥義</span>
+            <strong id="dex-dragon-ult-name">蒼天テンペスト</strong>
+          </div>
+
+          <p id="dex-dragon-lore" class="detail-lore">
+            蒼い鱗と神の翼を持つ伝説の龍。嵐と雷を呼び、すべての竜の頂点に立つ。
+          </p>
+
+          <div id="dex-record-row" class="dex-record-row">
+            <span>バトル勝利: <strong id="dex-record-wins">0</strong>回</span>
+            <span>育成回数: <strong id="dex-record-trained">0</strong>回</span>
+          </div>
+
+          <div class="dex-cta-row">
+            <button id="btn-dex-unlock" class="btn-colosseum btn-gold is-hidden" type="button" data-action="dex-unlock">
+              <span id="btn-dex-unlock-label">メダルで解放</span>
+            </button>
+            <button id="btn-dex-train" class="btn-colosseum btn-primary" type="button" data-action="dex-train">
+              <span>🔥 この竜を育てる</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         モーダル群：設定 / バトル結果 / 育成イベント＆エサ
+         ========================================================= -->
+
+    <!-- 設定モーダル (#modal-settings) -->
+    <div id="modal-settings" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="arena-panel modal-card">
+        <div class="modal-header">
+          <h2 id="settings-modal-title" class="modal-title">⚙️ せってい</h2>
+          <button id="btn-close-settings" class="btn-modal-close" type="button" data-action="close-settings" aria-label="とじる">✕</button>
+        </div>
+
+        <div class="modal-body settings-body">
+          <div class="setting-row">
+            <label for="setting-bgm-volume" class="setting-label">🎵 BGMのおおきさ</label>
+            <div class="range-wrap">
+              <input id="setting-bgm-volume" class="colosseum-range" type="range" min="0" max="100" value="55">
+              <span id="setting-bgm-val" class="range-val">55%</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <label for="setting-sfx-volume" class="setting-label">💥 こうか音のおおきさ</label>
+            <div class="range-wrap">
+              <input id="setting-sfx-volume" class="colosseum-range" type="range" min="0" max="100" value="80">
+              <span id="setting-sfx-val" class="range-val">80%</span>
+            </div>
+          </div>
+
+          <label class="setting-toggle">
+            <input id="setting-low-power" type="checkbox">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text">
+              <strong>けいりょうモード</strong>
+              <small>タブレットが重いときに動きを軽くするよ</small>
+            </span>
+          </label>
+
+          <label class="setting-toggle">
+            <input id="setting-reduce-motion" type="checkbox">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text">
+              <strong>がめん揺れをひかえめにする</strong>
+              <small>必殺技の揺れやフラッシュを弱くするよ</small>
+            </span>
+          </label>
+
+          <div class="settings-divider"></div>
+
+          <div id="settings-offline-section" class="settings-offline-box">
+            <div class="settings-offline-head">
+              <span class="settings-offline-title">📱 タブレット・そとであそぶ</span>
+              <span id="settings-app-version" class="settings-version-pill">v1.1.0</span>
+            </div>
+            <p id="settings-offline-status" class="settings-offline-status">そとであそぶ じゅんび：かくにん中...</p>
+            <div class="settings-actions-grid">
+              <button id="btn-settings-offline-prep" class="btn-colosseum btn-secondary" type="button" data-action="prepare-offline">
+                <span class="btn-ico" aria-hidden="true">📶</span>
+                <span id="settings-offline-prep-label">そとで あそぶ じゅんび</span>
+              </button>
+              <button id="btn-settings-update-app" class="btn-colosseum btn-secondary" type="button" data-action="update-app">
+                <span class="btn-ico" aria-hidden="true">🔄</span>
+                <span id="settings-update-app-label">さいしんばんに する</span>
+              </button>
+            </div>
+            <p class="settings-offline-note">※ 更新してもセーブデータ（マイドラゴン・メダル）は消えません</p>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <div class="settings-actions-grid">
+            <button id="btn-settings-unlock-all" class="btn-colosseum btn-gold" type="button" data-action="unlock-all-free">
+              <span>✨ 全21体 お試し全開放</span>
+            </button>
+            <button id="btn-settings-reset" class="btn-colosseum btn-danger" type="button" data-action="reset-save">
+              <span>🗑️ セーブデータをはじめから</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-settings-done" class="btn-colosseum btn-primary" type="button" data-action="close-settings">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- バトル結果モーダル (#modal-result) -->
+    <div id="modal-result" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+      <div class="arena-panel modal-card modal-result-card">
+        <div class="result-banner-wrap">
+          <span id="result-crown-ico" class="result-crown-ico" aria-hidden="true">🏆</span>
+          <p id="result-kicker" class="panel-eyebrow">BATTLE RESULT</p>
+          <h2 id="result-modal-title" class="result-headline">しょうり！！</h2>
+          <p id="result-subtitle" class="result-subtitle">応龍が激闘を制した！</p>
+        </div>
+
+        <div class="result-rewards-box">
+          <div class="reward-item">
+            <span class="reward-label">かくとくメダル</span>
+            <strong id="result-reward-medals" class="reward-value">+100 🏅</strong>
+          </div>
+          <div class="reward-item">
+            <span class="reward-label">たたかいの記録</span>
+            <strong id="result-match-summary" class="reward-value">4ターンで決着</strong>
+          </div>
+        </div>
+
+        <div id="result-extra-note" class="result-extra-note is-hidden"></div>
+
+        <div class="modal-footer result-actions">
+          <button id="btn-result-next" class="btn-colosseum btn-primary" type="button" data-action="result-next">つぎの試合へ！</button>
+          <button id="btn-result-retry" class="btn-colosseum btn-secondary" type="button" data-action="result-retry">もういちど戦う</button>
+          <button id="btn-result-home" class="btn-colosseum btn-secondary" type="button" data-action="result-home">ホームへもどる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 育成エサ選択＆イベント用モーダル (#modal-training-overlay) -->
+    <div id="modal-training-overlay" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="training-modal-title">
+      <div class="arena-panel modal-card">
+        <div class="modal-header">
+          <h2 id="training-modal-title" class="modal-title">🍖 エサをえらぶ</h2>
+          <button id="btn-close-training-modal" class="btn-modal-close" type="button" data-action="close-training-modal" aria-label="とじる">✕</button>
+        </div>
+        <div id="training-modal-body" class="modal-body"></div>
+        <div id="training-modal-footer" class="modal-footer">
+          <button id="btn-training-modal-ok" class="btn-colosseum btn-primary" type="button" data-action="close-training-modal">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 通知トーストコンテナ (#toast-container) -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

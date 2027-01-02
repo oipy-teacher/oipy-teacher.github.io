@@ -1,0 +1,29 @@
+{
+  "version": "1.1.0",
+  "cachePrefix": "dragon-saikyo-3d-",
+  "cacheName": "dragon-saikyo-3d-v1.1.0",
+  "updatedAt": "2027-01-02",
+  "notes": "『竜の星庭 〜天空の闘技場〜』改題・オフライン保存・ワンタップ更新対応",
+  "assets": [
+    "./",
+    "./index.html",
+    "./manifest.webmanifest",
+    "./styles/main.css",
+    "./assets/app-icon.png",
+    "./assets/app-icon-192.png",
+    "./assets/title-emblem.png",
+    "./vendor/three/three.module.min.js",
+    "./src/main.js",
+    "./src/pwa/offlineManager.js",
+    "./src/state/gameStore.js",
+    "./src/data/dragons.js",
+    "./src/data/skills.js",
+    "./src/engine/battleEngine.js",
+    "./src/three/colosseumScene.js",
+    "./src/three/dragonRig.js",
+    "./src/three/vfxSystem.js",
+    "./src/audio/soundEngine.js",
+    "./src/ui/uiScreens.js",
+    "./src/ui/battleHud.js"
+  ]
+}
